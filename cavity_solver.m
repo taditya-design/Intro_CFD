@@ -955,7 +955,29 @@ end
 
 end
 
-% Linearly Extrapolate artificial viscosity near boundaries (where 5-point stencil is incomplete)
+% Tangential near-wall for j = 2 and jmax - 1
+for j = [2, jmax-1]
+    for i = 3:imax-2
+        uvel2    = u(i,j,2)*u(i,j,2) + u(i,j,3)*u(i,j,3);
+        beta2    = max(uvel2, rkappa*vel2ref);
+        lambda_x = (1/2)*(abs(u(i,j,2)) + sqrt(u(i,j,2)*u(i,j,2) + 4*beta2));
+        d4pdx4   = ( u(i+2,j,1) - four*u(i+1,j,1) + six*u(i,j,1) - four*u(i-1,j,1) + u(i-2,j,1) ) / (dx^4);
+        artviscx(i,j) = - (lambda_x * Cx * (dx^3) / beta2) * d4pdx4;
+    end
+end
+
+% Tangential near-wall for i = 2 and imax - 1
+for i = [2, imax-1]
+    for j = 3:jmax-2
+        uvel2    = u(i,j,2)*u(i,j,2) + u(i,j,3)*u(i,j,3);
+        beta2    = max(uvel2, rkappa*vel2ref);
+        lambda_y = (1/2)*(abs(u(i,j,3)) + sqrt(u(i,j,3)*u(i,j,3) + 4*beta2));
+        d4pdy4   = ( u(i,j+2,1) - four*u(i,j+1,1) + six*u(i,j,1) - four*u(i,j-1,1) + u(i,j-2,1) ) / (dy^4);
+        artviscy(i,j) = - (lambda_y * Cy * (dy^3) / beta2) * d4pdy4;
+    end
+end
+
+% Linearly Extrapolate artificial viscosity near boundaries
 for j = 1:jmax
     % left near wall
     artviscx(2,j) = 2 * artviscx(3,j) - artviscx(4,j);
@@ -970,6 +992,8 @@ for i = 1:imax
     % top near wall
     artviscy(i,jmax-1) = 2*artviscy(i,jmax-2) - artviscy(i,jmax-3);
 end
+
+
 
 end
 %************************************************************************
